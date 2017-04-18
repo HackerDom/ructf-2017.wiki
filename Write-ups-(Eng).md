@@ -3,7 +3,7 @@
 ● shared key­value storage (capterka)  
 There were two vulnerabilities in the service that were partially interdependent — using one of them made it easier to use the other.  
 
-#### LIST
+### LIST
 A simple REST­API vulnerability. Required some wit and knowledge of REST (HTTP OPTIONS in particular) or reverse engineering of Go. Either way, once understood how LIST works it was possible to get flags in batches.  
 There were several HTTP methods in REST protocol in Capterca (key­value storage), but the main entrypoint for them was the OPTIONS HTTP method.  
 So, if you asked the service which methods it could handle, it honestly showed you: Available methods {GET|POST|LIST|OPTIONS|LEN}  
@@ -17,7 +17,7 @@ It was enough to do one of the following:
 1. Generate internal key name without flag_id, or even timestamp.  
 2. Patch capterca binary (or use reverse proxy) to disallow using LIST method.  
 
-#### Crypto  
+### Crypto  
 Simplified cryptography. The service used a simplified version of Tiny Encryption Algorithm, where:  
 1. Number of rounds was 1  
 2. All operations were replaced by XOR  
@@ -45,14 +45,14 @@ One could get rid of this vulnerability adding `declare(strict_types=1)` line th
 ## FoodDispenser  
 A RESTful service in Python 3.5.  
 
-#### Deep copy
+### Deep copy
 See `services/FoodDispenser/api/api_hub.py#L33` in the repo.
 There was a simple logic vulnerability. The deepcopy method didn't work properly for configs, since the `__deepcopy__()` method of the Config class was not overridden.  
 So you could just overwrite any data in configs using any POST request.  
 Also, it was possible to make POST requests with some values from previous requests made by other users just by not including some fields in the request JSON.  
 To fix this you needed to implement `__deepcopy__()`.  
 
-#### XSS  
+### XSS  
 See `services/FoodDispenser/templates/cabinet.html#L41` in the repo.  
 There was a template parameter used to insert user data inside a javascript that filled the reviews list on the page with user reviews. The parameter was placed inside single quotes in a `JSON.parse('...')` call. You could include a single quote inside your review comment and inject javascript on the page.  
 To remove the vulnerability you could, for example, remove `JSON.parse` (and a carefully hidden dumps call in main.py) and pass the python object into the script as­is.  
@@ -84,17 +84,17 @@ You could patch the service to fail fast when the input image is invalid.
 
 ## Settings  
 A simple key­value storage written in GNU COBOL.  
-#### Line too long  
+### Line too long  
 To discover the first vulnerability it was sufficient to enable compiler warnings. With warnings enabled, the compiler gave out the following:  
 `fixsection.cbl: 65: warning: source text after program­text area (column 72)`  
 `addapikey.cbl: 59: warning: source text after program­text area (column 72)`  
 `getsection.cbl: 60: warning: source text after program­text area (column 72)`  
 It is an old feature of COBOL: `https://en.wikipedia.org/wiki/COBOL#Code_format` "Program name area 73– Historically up to column 80 for punched cards, it is used to identify the program or sequence the card belongs to"  
 So, everything after 72nd symbol of a line is ignored. In current case, the following part of a condition was ignored: and current­api­key is not equal to default­api­key That meant that you still could use a key filled with asterisks to access any section.  
-#### Local admin  
+### Local admin  
 The second vulnerability was due to that in COBOL functions are called by runtime­computed names. Request handling was implemented in such way that it just called whatever function was passed in the first part of the request, with very weak validation of that function's name. For instance, one could call 'run­command' function used for local admin mode which allowed to add any api­key for any section.  
 ## StarGate  
-#### Check some data but use others  
+### Check some data but use others  
 Stargate authorization mechanism uses HMAC256 value calculated by raw bytes of transmission name. However internal index use Base64 string representation of this bytes for maintaining uniqueness of transmissions. The question is, are there any Base64 strings that represents the same bytes sequences of the name? The answer is, of course, it depends on implementation. First of all .net implementation ignores `[ \t\n\r]` chars, but this way to exploit was closed by removing all whitespaces in header value. The second way depends on string length and output padding.  
 
 
@@ -105,5 +105,5 @@ Bolded two bits are insignificant to decoded value. That's why:
 `byte[2] { 77, 97 }`  
 `> Convert.FromBase64String("TWH=")`  
 `byte[2] { 77, 97 }`  
-#### Buffer over­read  
+### Buffer over­read  
 DirectBitmap class uses unsafe int* pointer to raw pixels however image PixelFormat isn't checked to be 32bpp. This allows to over­read data on unmanaged heap. Data is used later for histogram aka "spectrum" calculation. With some good probability HMAC256 openssl implementation allocated immediately after image data. As a result ones can use histograms statistics in response on image upload requests to brute­force 128 bit of the HMAC key.  
